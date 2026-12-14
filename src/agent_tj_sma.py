@@ -5,6 +5,8 @@ import os
 from typing import Literal
 
 from langchain.agents import create_agent as build_agent
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_ollama import ChatOllama
 
@@ -14,6 +16,7 @@ try:
         equilibria_biere_quiche,
         decision_recepteur,
         enchere,
+        critere_intuitif_biere_quiche,
     )
 except ImportError:
     from jeux import (
@@ -21,6 +24,7 @@ except ImportError:
         equilibria_biere_quiche,
         decision_recepteur,
         enchere,
+        critere_intuitif_biere_quiche,
     )
 
 
@@ -167,6 +171,91 @@ def simuler_enchere(
         return {"erreur": str(e)}
 
 
+# ---------------------------------------------------------------------------
+# S4 - Nouveaux outils
+# ---------------------------------------------------------------------------
+
+@tool
+def tester_critere_intuitif(
+    p_fort: float = 0.9,
+    message_poolant: Literal["Biere", "Quiche"] = "Quiche",
+) -> dict:
+    """Applique le critere intuitif de Cho-Kreps a l'EBP poolant de Biere ou Quiche.
+
+    p_fort : probabilite a priori du type Fort, dans ]0,1[.
+    message_poolant : "Biere" ou "Quiche", le petit-dejeuner choisi par les deux types.
+    Renvoie si un EBP poolant existe et s'il survit au critere intuitif,
+    avec le type qui a interet a devier.
+    """
+    if not 0 < p_fort < 1:
+        return {"erreur": "p_fort doit etre dans ]0,1["}
+    try:
+        res = critere_intuitif_biere_quiche(p_fort, message_poolant, grille=0.1)
+    except ValueError as e:
+        return {"erreur": str(e)}
+    sortie = {k: v for k, v in res.items() if k != "exemple"}
+    if res.get("exemple"):
+        analyse = res["exemple"]["analyse"]["messages_hors_chemin"]
+        sortie["analyse"] = analyse
+    sortie["hypothese"] = "Gains pedagogiques du prototype S2"
+    return sortie
+
+
+@tool
+def comparer_encheres(
+    n: int,
+    N: int = 100000,
+    seed: int = 42,
+) -> dict:
+    """Compare la recette du premier prix et du second prix (equivalence des recettes).
+
+    n : nombre de joueurs (2 a 100) ; N : nombre d'encheres simulees (max 1 000 000) ;
+    seed : graine. Renvoie les deux recettes simulees, leurs IC a 95 %,
+    la recette theorique (n-1)/(n+1) et si la theorie est dans chaque IC.
+    """
+    if not 2 <= n <= 100:
+        return {"erreur": "Nombre de joueurs invalide"}
+    if not 1 <= N <= 1000000:
+        return {"erreur": "N doit etre entre 1 et 1000000"}
+    theorie = (n - 1) / (n + 1)
+    sortie = {"n": n, "N": N, "seed": seed, "recette_theorique": theorie}
+    for prix, alpha in (("premier", (n - 1) / n), ("second", 1.0)):
+        r = enchere(n=n, alpha=alpha, N=N, seed=seed, prix=prix)
+        sortie[prix] = {"recette_moyenne": r["recette_moyenne"], "ic95": r["ic95_recette"],
+                        "theorie_dans_ic": r["ic95_recette"][0] <= theorie <= r["ic95_recette"][1]}
+    sortie["ecart_premier_second"] = sortie["premier"]["recette_moyenne"] - sortie["second"]["recette_moyenne"]
+    return sortie
+
+
+OUTILS = [
+    verifier_ebp,
+    verifier_ebp_biere_quiche,
+    decision_selon_croyance,
+    simuler_enchere,
+    tester_critere_intuitif,
+    comparer_encheres,
+]
+
+
+class FauxModeleScripte(GenericFakeChatModel):
+    """Faux modele de chat SCRIPTE : rejoue une liste de messages fixee a l'avance.
+
+    Il prouve que la mecanique agent -> outil -> reponse fonctionne sans Ollama,
+    jamais la qualite d'un LLM. Toute sortie doit etre etiquetee "scripte".
+    """
+
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+
+def faux_modele(appels: list[tuple[str, dict]], reponse_finale: str) -> FauxModeleScripte:
+    """Construit un faux modele qui appelle les outils donnes puis repond."""
+    script = [AIMessage(content="", tool_calls=[{"name": nom, "args": args, "id": f"appel_{i}"}])
+              for i, (nom, args) in enumerate(appels)]
+    script.append(AIMessage(content=f"[scripte] {reponse_finale}"))
+    return FauxModeleScripte(messages=iter(script))
+
+
 SYSTEM_PROMPT = """
 Tu es un assistant academique specialise en theorie des jeux
 et systemes multi-agents.
@@ -185,26 +274,32 @@ Regles :
 5. A une croyance de 0.5, le recepteur est indifferent.
 6. Signale que les gains de Biere ou Quiche sont pedagogiques.
 7. Demande les parametres manquants si necessaire.
+8. Pour le critere intuitif (Cho-Kreps), utilise tester_critere_intuitif.
+9. Pour comparer premier et second prix, utilise comparer_encheres.
 """
 
 
-def create_agent(model_name=None, **kwargs):
-    """Construit un agent LangChain avec Ollama."""
+def create_agent(model_name=None, llm=None, temperature=0.0, seed=None,
+                 verbose=False, **kwargs):
+    """Construit un agent LangChain.
 
-    llm = ChatOllama(
-        model=model_name or nom_modele(),
-        temperature=0,
-    )
+    llm : modele deja construit (par exemple FauxModeleScripte) ; sinon ChatOllama
+    avec model_name (ou OLLAMA_MODEL). verbose=True affiche chaque etape
+    (appels d'outils et resultats) : c'est le mode debug de LangGraph.
+    """
+    if llm is None:
+        llm = ChatOllama(
+            model=model_name or nom_modele(),
+            temperature=temperature,
+            seed=seed,
+            base_url="http://127.0.0.1:11434",
+        )
 
     return build_agent(
         model=llm,
-        tools=[
-            verifier_ebp,
-            verifier_ebp_biere_quiche,
-            decision_selon_croyance,
-            simuler_enchere,
-        ],
+        tools=OUTILS,
         system_prompt=SYSTEM_PROMPT,
+        debug=verbose,
         **kwargs,
     )
 
@@ -219,6 +314,18 @@ def interroger_agent(agent, question):
     })
 
     return resultat["messages"][-1].content
+
+
+def journal_appels(resultat) -> list[dict]:
+    """Extrait les appels d'outils (nom, arguments, sortie) d'une execution de l'agent."""
+    sorties = {m.tool_call_id: m.content for m in resultat["messages"] if isinstance(m, ToolMessage)}
+    journal = []
+    for m in resultat["messages"]:
+        if isinstance(m, AIMessage):
+            for call in m.tool_calls:
+                journal.append({"outil": call["name"], "arguments": call["args"],
+                                "sortie": sorties.get(call["id"])})
+    return journal
 
 
 if __name__ == "__main__":
