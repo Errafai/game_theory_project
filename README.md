@@ -2,7 +2,7 @@
 
 **Module :** Théorie des jeux et systèmes multi-agents  
 **Groupe 3 :** ELATIFI Anas, ELMAHTAL Mohamed Yassine, ERRAFAI Achraf, ERRAOUI Wiame  
-**Périmètre actuel :** Semaine 1 (S1) — cadrage, lecture théorique et préparation de l'environnement.
+**Périmètre actuel :** S1 à S5 — solveur EBP, enchères, agent LangChain + Ollama (S4) et protocole d'expériences complet (S5).
 
 ## Installation
 
@@ -29,7 +29,22 @@ Le template d'agent lit `OLLAMA_MODEL` et utilise `llama3.2:1b` par défaut.
 pytest -q
 ```
 
-Les tests et modules présents en S1 sont des squelettes préparatoires. L'implémentation du solveur et des expériences est planifiée pour S2.
+Les tests tournent sans Ollama : la boucle agent est testée avec un faux modèle **scripté** (`tests/test_hors_ligne.py`).
+
+## Agent (S4)
+
+Six outils `@tool` dans `src/agent_tj_sma.py` : `verifier_ebp`, `verifier_ebp_biere_quiche`,
+`decision_selon_croyance`, `simuler_enchere`, `tester_critere_intuitif` (critère de Cho-Kreps) et
+`comparer_encheres` (équivalence des recettes). Mode trace : `create_agent("qwen2.5:3b", verbose=True)`.
+
+## Expériences (S5)
+
+```bash
+python -c "from src.experiences import protocole_complet; protocole_complet()"   # ~10 min avec Ollama
+python -m src.gantt                                                               # Gantt réalisé + source Excel
+```
+
+Résultats dans `docs/figures/s5_*` (CSV + PNG) ; comptes rendus dans `docs/avancement/`.
 
 ## Structure S1
 

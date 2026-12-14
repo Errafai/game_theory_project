@@ -1,0 +1,101 @@
+[
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "A partir de quelle croyance P(Faible | Quiche) le recepteur combat-il ? Verifie avec une croyance de 0.5.",
+  "appels": [
+   {
+    "outil": "decision_selon_croyance",
+    "arguments": {
+     "p_faible": 0.5
+    },
+    "sortie": "{\"p_faible\": 0.5, \"decision\": \"Indifferent\", \"seuil\": 0.5}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ },
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "A partir de quelle croyance P(Faible | Quiche) le recepteur combat-il ? Verifie avec une croyance de 0.51.",
+  "appels": [
+   {
+    "outil": "decision_selon_croyance",
+    "arguments": {
+     "p_faible": 0.51
+    },
+    "sortie": "{\"p_faible\": 0.51, \"decision\": \"Combattre\", \"seuil\": 0.5}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ },
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "Le pooling sur Biere est-il un EBP pour P(Fort)=0.9 et P(Faible | Quiche)=0.6 ?",
+  "appels": [
+   {
+    "outil": "verifier_ebp_biere_quiche",
+    "arguments": {
+     "p_fort": 0.9,
+     "p_faible_quiche": 0.6
+    },
+    "sortie": "{\"p_fort\": 0.9, \"p_faible_quiche\": 0.6, \"decision\": \"Combattre\", \"ebp_valide\": true, \"equilibres\": [{\"emetteur\": {\"Fort\": \"Biere\", \"Faible\": \"Biere\"}, \"recepteur\": {\"Biere\": \"Ne_pas_combattre\", \"Quiche\": \"Combattre\"}, \"croyances\": {\"Biere\": {\"Fort\": 0.9, \"Faible\": 0.1}, \"Quiche\": {\"Fort\": 0.4, \"Faible\": 0.6}}, \"nature\": \"poolant\"}], \"hypothese\": \"Gains pedagogiques du prototype S2\", \"grille\": 0.01}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ },
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "Le pooling sur Biere est-il un EBP pour P(Fort)=0.9 et P(Faible | Quiche)=0.2 ?",
+  "appels": [
+   {
+    "outil": "verifier_ebp_biere_quiche",
+    "arguments": {
+     "p_fort": 0.9,
+     "p_faible_quiche": 0.2
+    },
+    "sortie": "{\"p_fort\": 0.9, \"p_faible_quiche\": 0.2, \"decision\": \"Ne_pas_combattre\", \"ebp_valide\": false, \"equilibres\": [], \"hypothese\": \"Gains pedagogiques du prototype S2\", \"grille\": 0.01}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ },
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "Le pooling sur Quiche avec P(Fort)=0.9 survit-il au critere intuitif ?",
+  "appels": [
+   {
+    "outil": "tester_critere_intuitif",
+    "arguments": {
+     "p_fort": 0.9,
+     "message_poolant": "Quiche"
+    },
+    "sortie": "{\"p_fort\": 0.9, \"message_poolant\": \"Quiche\", \"ebp_poolant_existe\": true, \"nombre_ebp\": 6, \"survit\": false, \"analyse\": [{\"message\": \"Biere\", \"gains_equilibre\": {\"Fort\": 2.0, \"Faible\": 3.0}, \"types_domines\": [\"Faible\"], \"types_plausibles\": [\"Fort\"], \"types_deviants\": [\"Fort\"], \"reponses_restreintes\": [\"Ne_pas_combattre\"]}], \"hypothese\": \"Gains pedagogiques du prototype S2\"}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ },
+ {
+  "modele": "faux_modele_scripte",
+  "repetition": 0,
+  "question": "Compare la recette des encheres au premier et au second prix avec 3 joueurs, N=100000 et graine 42.",
+  "appels": [
+   {
+    "outil": "comparer_encheres",
+    "arguments": {
+     "n": 3
+    },
+    "sortie": "{\"n\": 3, \"N\": 100000, \"seed\": 42, \"recette_theorique\": 0.5, \"premier\": {\"recette_moyenne\": 0.4993843594679911, \"ic95\": [0.498582246541232, 0.5001864723947501], \"theorie_dans_ic\": true}, \"second\": {\"recette_moyenne\": 0.49919283907145623, \"ic95\": [0.49780588848791724, 0.5005797896549953], \"theorie_dans_ic\": true}, \"ecart_premier_second\": 0.00019152039653486108}"
+   }
+  ],
+  "reponse": "[scripte] reponse scriptee",
+  "erreur": ""
+ }
+]

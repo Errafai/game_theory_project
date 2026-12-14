@@ -175,3 +175,107 @@ def decision_recepteur(p_faible: float) -> str:
     if abs(p_faible - 0.5) < 1e-12:
         return "Indifferent"
     return "Combattre" if p_faible > 0.5 else "Ne_pas_combattre"
+
+
+# ---------------------------------------------------------------------------
+# S4 - Critere intuitif de Cho-Kreps (raffinement des EBP)
+# ---------------------------------------------------------------------------
+
+def _grille_simplexe(n: int, k: int) -> list[np.ndarray]:
+    """Points de la grille du simplexe a n sommets, pas 1/k."""
+    def compositions(total, m):
+        if m == 1:
+            yield (total,)
+        else:
+            for i in range(total + 1):
+                for tail in compositions(total - i, m - 1):
+                    yield (i,) + tail
+    return [np.array(c, dtype=float) / k for c in compositions(k, n)]
+
+
+def _meilleures_reponses(types_idx, types, message, actions, u_recepteur, k) -> set[str]:
+    """Actions meilleure reponse a AU MOINS une croyance portee par types_idx."""
+    reponses = set()
+    for pts in _grille_simplexe(len(types_idx), k):
+        esp = [sum(w * u_recepteur(types[t], message, a) for w, t in zip(pts, types_idx))
+               for a in actions]
+        best = max(esp)
+        reponses.update(a for a, v in zip(actions, esp) if v >= best - 1e-9)
+    return reponses
+
+
+def critere_intuitif(types: Sequence[Any], prior: Sequence[float], messages: Sequence[str],
+                     actions: Sequence[str], u_emetteur: Callable[..., float],
+                     u_recepteur: Callable[..., float], equilibre: dict[str, Any],
+                     grille: float = 0.1) -> dict[str, Any]:
+    """Teste un EBP pur avec le critere intuitif de Cho et Kreps (1987).
+
+    Pour chaque message m hors chemin :
+    1. J(m) = types pour lesquels m est domine a l'equilibre : leur gain d'equilibre
+       u*(t) depasse le meilleur gain possible avec m, quelle que soit la reponse
+       (parmi les meilleures reponses a une croyance quelconque) ;
+    2. on restreint les croyances apres m aux types hors de J(m) ;
+    3. l'EBP est elimine si un type t hors de J(m) gagne strictement plus que u*(t)
+       avec m contre TOUTE meilleure reponse a ces croyances restreintes.
+    """
+    types, messages, actions = list(types), list(messages), list(actions)
+    k = round(1 / grille)
+    if not 1 <= k <= 100 or not np.isclose(k * grille, 1):
+        raise ValueError("grille doit diviser 1 (ex. 0.1, 0.05)")
+    strat_e, strat_r = equilibre["emetteur"], equilibre["recepteur"]
+    u_star = {str(t): u_emetteur(t, strat_e[str(t)], strat_r[strat_e[str(t)]]) for t in types}
+    envoyes = set(strat_e.values())
+    details = []
+    survit = True
+    tous = list(range(len(types)))
+    for m in messages:
+        if m in envoyes:
+            continue
+        br_tout = _meilleures_reponses(tous, types, m, actions, u_recepteur, k)
+        domines = [t for t in tous
+                   if u_star[str(types[t])] > max(u_emetteur(types[t], m, a) for a in br_tout) + 1e-9]
+        restants = [t for t in tous if t not in domines]
+        info = {"message": m,
+                "gains_equilibre": u_star,
+                "types_domines": [str(types[t]) for t in domines],
+                "types_plausibles": [str(types[t]) for t in restants],
+                "types_deviants": []}
+        if restants and domines:
+            br_restreint = _meilleures_reponses(restants, types, m, actions, u_recepteur, k)
+            info["reponses_restreintes"] = sorted(br_restreint)
+            for t in restants:
+                if min(u_emetteur(types[t], m, a) for a in br_restreint) > u_star[str(types[t])] + 1e-9:
+                    info["types_deviants"].append(str(types[t]))
+            if info["types_deviants"]:
+                survit = False
+        details.append(info)
+    return {"survit": survit, "messages_hors_chemin": details}
+
+
+def critere_intuitif_biere_quiche(p_fort: float = 0.9, message_poolant: str = "Quiche",
+                                  grille: float = 0.1) -> dict[str, Any]:
+    """Applique le critere intuitif aux EBP poolants de Biere ou Quiche."""
+    if message_poolant not in {"Biere", "Quiche"}:
+        raise ValueError("message_poolant doit etre 'Biere' ou 'Quiche'")
+    eqs = [e for e in equilibria_biere_quiche(p_fort, grille)
+           if set(e["emetteur"].values()) == {message_poolant}]
+    if not eqs:
+        return {"p_fort": p_fort, "message_poolant": message_poolant,
+                "ebp_poolant_existe": False, "survit": None, "nombre_ebp": 0}
+    verdicts = [critere_intuitif(["Fort", "Faible"], [p_fort, 1 - p_fort], ["Biere", "Quiche"],
+                                 ["Combattre", "Ne_pas_combattre"], gain_emetteur_biere_quiche,
+                                 gain_recepteur_biere_quiche, e, grille) for e in eqs]
+    return {"p_fort": p_fort, "message_poolant": message_poolant, "ebp_poolant_existe": True,
+            "nombre_ebp": len(eqs),
+            "survit": all(v["survit"] for v in verdicts),
+            "exemple": {"equilibre": eqs[0], "analyse": verdicts[0]}}
+
+
+def type_ebp_biere_quiche(p_fort: float, mu_hors_chemin: float, message_poolant: str) -> bool:
+    """Vrai si le poolant sur message_poolant est un EBP avec P(Faible | autre message) = mu."""
+    autre = "Quiche" if message_poolant == "Biere" else "Biere"
+    for e in equilibria_biere_quiche(p_fort, 0.01):
+        if set(e["emetteur"].values()) == {message_poolant} and \
+                abs(e["croyances"][autre]["Faible"] - mu_hors_chemin) < 1e-9:
+            return True
+    return False

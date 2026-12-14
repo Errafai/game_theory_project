@@ -1,0 +1,7 @@
+modele,repetition,question,duree_s,nb_appels,outils,erreur,outil_appele,bon_outil,bons_arguments,reponse_correcte,etiquette
+faux_modele_scripte,0,Q1_seuil_0.50,0.01,1,decision_selon_croyance,,True,True,True,,scripte
+faux_modele_scripte,0,Q2_seuil_0.51,0.0,1,decision_selon_croyance,,True,True,True,,scripte
+faux_modele_scripte,0,Q3_pooling_biere_0.6,0.01,1,verifier_ebp_biere_quiche,,True,True,True,,scripte
+faux_modele_scripte,0,Q4_pooling_biere_0.2,0.01,1,verifier_ebp_biere_quiche,,True,True,True,,scripte
+faux_modele_scripte,0,Q5_critere_intuitif_quiche,0.0,1,tester_critere_intuitif,,True,True,True,,scripte
+faux_modele_scripte,0,Q6_equivalence_n3,0.02,1,comparer_encheres,,True,True,True,,scripte
