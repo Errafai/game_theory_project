@@ -1,0 +1,37 @@
+modele,repetition,question,outils,bon_outil,bons_arguments,reponse_correcte,verdict_correct_manuel,justification_correcte_manuel,accord_auto_manuel,commentaire
+qwen2.5:3b,0,Q1_seuil_0.50,verifier_ebp_biere_quiche,False,False,True,True,True,True,"Indifferent, explication correcte"
+qwen2.5:3b,0,Q2_seuil_0.51,verifier_ebp_biere_quiche,False,False,True,True,False,True,"Combat a 0,51, mais justification incoherente (croyance 0,49, critere intuitif cite a tort)"
+qwen2.5:3b,0,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,True,True,True,False,True,"EBP valide, mais dit que le type Faible joue Quiche"
+qwen2.5:3b,0,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche,True,True,True,True,True,True,"Non valide, correct"
+qwen2.5:3b,0,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,True,True,False,True,"Ne survit pas, mais explication fausse (ne cite pas la deviation du type Fort)"
+qwen2.5:3b,0,Q6_equivalence_n3,comparer_encheres,True,True,True,True,True,True,Recettes et IC fideles a l'outil
+qwen2.5:3b,1,Q1_seuil_0.50,verifier_ebp_biere_quiche,False,False,True,True,False,True,"Indifferent, mais exemple faux sur une croyance de 0,9"
+qwen2.5:3b,1,Q2_seuil_0.51,verifier_ebp_biere_quiche,False,False,False,False,False,True,Contradictoire : combat puis ne combat pas apres Quiche
+qwen2.5:3b,1,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,True,False,True,False,False,"EBP valide, mais confond Nash, EBP et critere de Cho-Kreps"
+qwen2.5:3b,1,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche,True,True,True,False,False,False,Contradictoire : pas d'EBP valide puis EBP valide
+qwen2.5:3b,1,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,True,True,False,True,"Ne survit pas, mais affirme a tort que le poolant n'existe pas"
+qwen2.5:3b,1,Q6_equivalence_n3,comparer_encheres,True,True,True,True,False,True,"Chiffres exacts, mais 'pour deux joueurs la recette est 0,5' est faux"
+qwen2.5:3b,2,Q1_seuil_0.50,verifier_ebp_biere_quiche,False,False,True,True,True,True,"Indifferent, correct"
+qwen2.5:3b,2,Q2_seuil_0.51,verifier_ebp_biere_quiche,False,False,True,True,False,True,"Combat a 0,51, mais condition fausse sur P(Fort) >= 0,9"
+qwen2.5:3b,2,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,True,True,True,True,True,"EBP valide, equilibre et croyances correctement restitues"
+qwen2.5:3b,2,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche,True,True,True,True,True,True,"Non valide, correct"
+qwen2.5:3b,2,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,True,True,False,True,"Ne survit pas, mais affirme que le poolant n'existe pas"
+qwen2.5:3b,2,Q6_equivalence_n3,comparer_encheres,True,True,True,True,True,True,Recettes et IC fideles a l'outil
+llama3.2:1b,0,Q1_seuil_0.50,,False,False,False,False,False,True,"Renvoie un appel d'outil brut en JSON, sans reponse"
+llama3.2:1b,0,Q2_seuil_0.51,decision_selon_croyance|comparer_encheres,True,False,True,False,False,False,"Formule inventee, aucun verdict"
+llama3.2:1b,0,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,False,True,True,False,True,"Verdict juste par hasard : outil en erreur, calcul de Bayes faux"
+llama3.2:1b,0,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche,True,False,True,False,False,False,"Calculs de probabilites incoherents, pas de verdict"
+llama3.2:1b,0,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,True,True,False,True,"Non, mais justification sans rapport (prototype S1/S2, second prix)"
+llama3.2:1b,0,Q6_equivalence_n3,comparer_encheres,True,True,True,False,False,False,"Presente la recette simulee comme theorique, texte repete"
+llama3.2:1b,1,Q1_seuil_0.50,decision_selon_croyance,True,True,False,False,False,True,"Dit que le recepteur combat a 0,5 (attendu : indifferent)"
+llama3.2:1b,1,Q2_seuil_0.51,decision_selon_croyance,True,False,False,False,False,True,"Indifferent a 0,51 (attendu : combattre)"
+llama3.2:1b,1,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,False,False,False,False,True,Conclut qu'on ne peut pas determiner (outil en erreur)
+llama3.2:1b,1,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche|verifier_ebp_biere_quiche,True,False,True,True,False,True,"Non, mais EBP interprete comme 'effet probabiliste'"
+llama3.2:1b,1,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,False,False,False,True,Dit que le critere intuitif est satisfait
+llama3.2:1b,1,Q6_equivalence_n3,verifier_ebp,False,False,False,False,False,True,Ecrit du code Python au lieu d'utiliser le resultat de l'outil
+llama3.2:1b,2,Q1_seuil_0.50,decision_selon_croyance,True,False,False,False,False,True,"Renvoie du code Python, pas de verdict"
+llama3.2:1b,2,Q2_seuil_0.51,decision_selon_croyance|decision_selon_croyance|decision_selon_croyance|decision_selon_croyance|decision_selon_croyance,True,False,False,False,False,True,Renvoie un JSON invente
+llama3.2:1b,2,Q3_pooling_biere_0.6,verifier_ebp_biere_quiche,True,False,True,False,False,False,"Affirme que 0,9 est superieur a 1"
+llama3.2:1b,2,Q4_pooling_biere_0.2,verifier_ebp_biere_quiche,True,False,True,True,False,True,"Non, mais EBP compris comme 'Expected Breakeven Point'"
+llama3.2:1b,2,Q5_critere_intuitif_quiche,tester_critere_intuitif,True,True,True,True,False,True,"Non, mais justification sans rapport avec le critere"
+llama3.2:1b,2,Q6_equivalence_n3,comparer_encheres,True,True,True,False,False,False,"Pourcentages faux (49,83 %), aucune conclusion sur l'equivalence"
